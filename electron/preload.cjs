@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   dialog: {
     selectVideoFile: () => ipcRenderer.invoke('dialog:selectVideoFile'),
+    /** cookies.txt 파일 선택 */
+    selectCookiesFile: () => ipcRenderer.invoke('dialog:selectCookiesFile'),
   },
   shell: {
     openPath: (filePath) => ipcRenderer.invoke('shell:openPath', filePath),
@@ -26,6 +28,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   db: {
     getPath: () => ipcRenderer.invoke('db:getPath'),
+  },
+  // ── 사용자 설정 (cookies 경로 등) ────────────────────────────────────────────
+  settings: {
+    get: () => ipcRenderer.invoke('settings:get'),
+    set: (partial) => ipcRenderer.invoke('settings:set', partial),
+  },
+  // ── 환경 점검 (yt-dlp/ffmpeg/cookies/경로) ───────────────────────────────────
+  app: {
+    envCheck: () => ipcRenderer.invoke('app:envCheck'),
   },
   // ── 다운로드 (yt-dlp) ────────────────────────────────────────────────────────
   download: {

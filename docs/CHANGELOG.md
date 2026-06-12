@@ -8,6 +8,40 @@
 
 ## [Unreleased]
 
+### Deployment — 2026-06-13  배포 환경 안정화
+
+**yt-dlp 내장 (PATH 의존 제거)**
+
+- `resources/bin/yt-dlp.exe`를 `extraResources`로 번들 → 패키징 시 `resources/bin/yt-dlp.exe`로 포함
+- `main.cjs` `getYtDlpPath()` — 패키징 시 내장 우선, 개발/미내장 시 PATH `yt-dlp`
+- 바이너리(.exe)는 git 미커밋(`.gitignore`), `resources/bin/README.md`로 배치 안내
+
+**ffmpeg — 외부 설치 + 안내 (용량 사유 비번들)**
+
+- ffmpeg.exe는 약 190MB로 과대 → 번들하지 않고 시스템 PATH 사용
+- 환경 점검에서 상태 표시, `USER_GUIDE.md`에 설치 안내(`winget install ffmpeg`)
+
+**cookies.txt 설정 기능**
+
+- 설정 화면에 "쿠키 설정" — `cookies.txt` 파일 선택/해제 (`dialog:selectCookiesFile`)
+- 경로를 `userData/data/settings.json`에 저장(`settings:get`/`settings:set`) — DB 스키마 무관
+- 다운로드 쿠키 우선순위: 설정한 cookies.txt → `data/cookies.txt` → Chrome 브라우저 쿠키
+- cookies.txt 파일 자체는 번들하지 않음(경로만 저장)
+
+**첫 실행 환경 점검**
+
+- `app:envCheck` IPC — yt-dlp(내장/PATH)·ffmpeg·cookies·다운로드 폴더·DB 경로 상태 반환
+- 설정 화면 "환경 점검" 섹션에 표시(새로고침 가능)
+
+**설치형 패키지**
+
+- `npm run dist:installer` — NSIS 설치형 `ClipMiner Setup 0.1.0.exe` 생성(102MB, 1-click per-user)
+- `npm run dist` — 포터블 `release/win-unpacked/ClipMiner.exe` (193MB)
+
+**문서**
+
+- `docs/USER_GUIDE.md` 신규 — 설치/첫 실행 점검/ffmpeg·cookies 안내/데이터 위치
+
 ### Build / Packaging — 2026-06-13  Windows 실행파일 패키징
 
 **electron-builder 도입 (Windows x64, dir 타겟)**

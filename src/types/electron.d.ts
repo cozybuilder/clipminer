@@ -37,6 +37,19 @@ export interface DownloadVideoResult {
   log: string
 }
 
+export interface AppSettings {
+  /** 사용자가 지정한 cookies.txt 절대경로 */
+  cookiesPath?: string
+}
+
+export interface EnvCheckResult {
+  ytdlp: { found: boolean; version: string; source: 'bundled' | 'path' }
+  ffmpeg: { found: boolean; version: string }
+  cookies: { configured: boolean; path: string }
+  downloadDir: string
+  dbPath: string
+}
+
 interface ElectronAPI {
   videos: {
     create: (input: CreateVideoInput) => Promise<CreateVideoResult>
@@ -53,6 +66,8 @@ interface ElectronAPI {
   }
   dialog: {
     selectVideoFile: () => Promise<string | null>
+    /** cookies.txt 파일 선택 */
+    selectCookiesFile: () => Promise<string | null>
   }
   shell: {
     openPath: (filePath: string) => Promise<string>
@@ -63,6 +78,15 @@ interface ElectronAPI {
   }
   db: {
     getPath: () => Promise<string>
+  }
+  /** 사용자 설정 (cookies 경로 등) */
+  settings: {
+    get: () => Promise<AppSettings>
+    set: (partial: AppSettings) => Promise<{ success: boolean; settings: AppSettings }>
+  }
+  /** 환경 점검 */
+  app: {
+    envCheck: () => Promise<EnvCheckResult>
   }
   /** yt-dlp 기반 다운로드 */
   download: {

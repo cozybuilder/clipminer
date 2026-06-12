@@ -2,6 +2,9 @@ node_modules/
 dist/
 release/
 data/
+
+# bundled binaries (large — placed locally before packaging, not committed)
+resources/bin/*.exe
 .DS_Store
 Thumbs.db
 *.log

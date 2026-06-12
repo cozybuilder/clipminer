@@ -68,6 +68,60 @@ function collectVideoFiles(mp4Path) {
   return [mp4Path, base + '.jpg', base + '.jpeg', base + '.webp', base + '.png']
 }
 
+// ── 배포 환경 헬퍼 ─────────────────────────────────────────────────────────────
+// yt-dlp 실행 경로: 패키징 시 내장(resources/bin/yt-dlp.exe) 우선, 없거나 개발이면 PATH의 'yt-dlp'.
+function getYtDlpPath() {
+  if (app.isPackaged) {
+    const bundled = path.join(process.resourcesPath, 'bin', 'yt-dlp.exe')
+    if (fs.existsSync(bundled)) return bundled
+  }
+  return 'yt-dlp'
+}
+function isYtDlpBundled() {
+  return app.isPackaged && fs.existsSync(path.join(process.resourcesPath, 'bin', 'yt-dlp.exe'))
+}
+
+// 사용자 설정(JSON) — userData/data/settings.json. DB 스키마와 무관, cookiesPath 등 보관.
+function getSettingsFile() { return path.join(appDataDir, 'settings.json') }
+function readSettings() {
+  try { return JSON.parse(fs.readFileSync(getSettingsFile(), 'utf-8')) } catch { return {} }
+}
+function writeSettings(obj) {
+  try {
+    fs.mkdirSync(appDataDir, { recursive: true })
+    fs.writeFileSync(getSettingsFile(), JSON.stringify(obj, null, 2))
+    return true
+  } catch (err) {
+    console.error('[settings] 저장 실패:', err?.message || err)
+    return false
+  }
+}
+
+// 다운로드 시 사용할 쿠키 경로 결정: 설정값 > userData/data/cookies.txt > 없음(브라우저 쿠키 폴백)
+function resolveCookiesPath() {
+  const s = readSettings()
+  if (s.cookiesPath && fs.existsSync(s.cookiesPath)) return s.cookiesPath
+  const def = path.join(appDataDir, 'cookies.txt')
+  if (fs.existsSync(def)) return def
+  return ''
+}
+
+// 명령 존재/버전 확인 (환경 점검용)
+function checkCmd(cmd, args) {
+  return new Promise((resolve) => {
+    let out = ''
+    let done = false
+    const finish = (ok) => { if (!done) { done = true; resolve({ ok, version: out.split(/\r?\n/)[0].trim().slice(0, 80) }) } }
+    try {
+      const c = spawn(cmd, args, { windowsHide: true })
+      c.on('error', () => finish(false))
+      c.stdout.on('data', (d) => { out += d.toString() })
+      c.stderr.on('data', (d) => { out += d.toString() })
+      c.on('close', (code) => finish(code === 0))
+    } catch { finish(false) }
+  })
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1400,
@@ -179,6 +233,44 @@ function registerIpcHandlers() {
   })
   ipcMain.handle('db:getPath', () => dbPath)
 
+  // ── 사용자 설정 (settings.json) ──────────────────────────────────────────────
+  ipcMain.handle('settings:get', () => readSettings())
+  ipcMain.handle('settings:set', (_, partial) => {
+    const next = { ...readSettings(), ...(partial || {}) }
+    return { success: writeSettings(next), settings: next }
+  })
+
+  // ── cookies.txt 파일 선택 ────────────────────────────────────────────────────
+  ipcMain.handle('dialog:selectCookiesFile', async () => {
+    const result = await dialog.showOpenDialog({
+      title: 'cookies.txt 선택',
+      filters: [
+        { name: 'cookies', extensions: ['txt'] },
+        { name: '모든 파일', extensions: ['*'] },
+      ],
+      properties: ['openFile'],
+    })
+    if (result.canceled || result.filePaths.length === 0) return null
+    return result.filePaths[0]
+  })
+
+  // ── 첫 실행/환경 점검 ────────────────────────────────────────────────────────
+  // yt-dlp(내장/PATH)·ffmpeg(PATH)·cookies·다운로드 폴더·DB 경로 상태를 반환한다.
+  ipcMain.handle('app:envCheck', async () => {
+    const [yt, ff] = await Promise.all([
+      checkCmd(getYtDlpPath(), ['--version']),
+      checkCmd('ffmpeg', ['-version']),
+    ])
+    const cookiesPath = resolveCookiesPath()
+    return {
+      ytdlp: { found: yt.ok, version: yt.version, source: isYtDlpBundled() ? 'bundled' : 'path' },
+      ffmpeg: { found: ff.ok, version: ff.version },
+      cookies: { configured: !!cookiesPath, path: cookiesPath },
+      downloadDir: path.join(appDataDir, 'downloads'),
+      dbPath,
+    }
+  })
+
   // ── 다운로드 (yt-dlp) ────────────────────────────────────────────────────────
   // download:video — URL을 yt-dlp로 다운로드한 뒤 videos 테이블에 저장한다.
   //   지원: Douyin(1순위), Xiaohongshu(Beta). Kuaishou/unknown은 미지원 즉시 반환.
@@ -203,17 +295,17 @@ function registerIpcHandlers() {
 
     const outTemplate = path.join(downloadsDir, '%(title)s.%(ext)s')
 
-    // 쿠키 우선순위: data/cookies.txt 가 있으면 우선 사용, 없으면 Chrome 브라우저 쿠키.
-    // (Chrome DPAPI 복호화 실패 환경에서는 cookies.txt 사용을 권장)
-    const cookiesPath = path.join(process.cwd(), 'data', 'cookies.txt')
-    const useCookiesFile = fs.existsSync(cookiesPath)
-    const cookieArgs = useCookiesFile
+    // 쿠키 우선순위: 설정된 cookies.txt > userData/data/cookies.txt > Chrome 브라우저 쿠키.
+    // (Chrome DPAPI 복호화 실패 환경에서는 cookies.txt 사용 권장 — Settings에서 직접 지정 가능)
+    const cookiesPath = resolveCookiesPath()
+    const cookieArgs = cookiesPath
       ? ['--cookies', cookiesPath]
       : ['--cookies-from-browser', 'chrome']
-    const cookieLog = useCookiesFile
+    const cookieLog = cookiesPath
       ? `쿠키 방식: cookies.txt\n쿠키 파일: ${cookiesPath}`
       : '쿠키 방식: Chrome browser cookies'
 
+    const ytDlp = getYtDlpPath()
     const args = [
       String(url),
       ...cookieArgs,
@@ -230,10 +322,10 @@ function registerIpcHandlers() {
       // 반환 로그 맨 앞에 사용한 쿠키 방식을 표시한다.
       const withCookieLog = (body) => `${cookieLog}\n\n${String(body || '').trim()}`.trim()
 
-      const child = spawn('yt-dlp', args, { windowsHide: true })
+      const child = spawn(ytDlp, args, { windowsHide: true })
 
       child.on('error', (err) => {
-        // ENOENT → yt-dlp가 PATH에 없음
+        // ENOENT → yt-dlp를 찾을 수 없음(내장 누락 또는 PATH 없음)
         done({
           success: false,
           reason: err.code === 'ENOENT' ? 'not_installed' : 'spawn_error',
@@ -251,7 +343,7 @@ function registerIpcHandlers() {
           // Chrome 쿠키 복호화/접근 실패(DPAPI 등) → cookies.txt 사용 안내
           const cookieDecryptError = /Failed to decrypt with DPAPI|DPAPI|could not copy chrome cookie/i.test(stderr)
           const error = cookieDecryptError
-            ? 'Chrome 쿠키 복호화에 실패했습니다. data/cookies.txt 파일을 사용해주세요.'
+            ? 'Chrome 쿠키 복호화에 실패했습니다. 설정에서 cookies.txt 파일을 지정해주세요.'
             : (stderr.trim() || `yt-dlp 종료 코드 ${code}`)
           done({ success: false, reason: 'download_failed', error, log })
           return

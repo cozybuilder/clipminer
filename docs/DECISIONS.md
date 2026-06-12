@@ -6,6 +6,14 @@
 
 ## 2026-06-13
 
+### 배포 환경 — yt-dlp 내장 / ffmpeg 외부 / cookies 설정
+
+- **yt-dlp 내장**: `extraResources`로 `resources/bin/yt-dlp.exe`(~17MB) 번들 → PATH 의존 제거. 패키징 시 내장 우선, 개발 시 PATH.
+- **ffmpeg 비번들**: ffmpeg.exe가 ~190MB로 과대 → 번들하지 않고 시스템 PATH 사용 + `USER_GUIDE.md` 안내. (yt-dlp가 PATH의 ffmpeg 자동 사용)
+- **cookies.txt 설정**: 사용자가 경로를 지정해 사용. `userData/data/settings.json`에 **경로만** 저장(파일/민감정보는 비번들). DB 스키마는 변경하지 않음.
+- **환경 점검**: `app:envCheck` IPC로 yt-dlp/ffmpeg/cookies/경로 상태를 설정 화면에 표시.
+- **설치형**: NSIS(`dist:installer`, 1-click per-user) + 포터블(`dist`, win-unpacked) 두 형태 제공.
+
 ### Windows 실행파일 패키징 방식
 
 - 패키징 도구: **electron-builder** (Windows x64).

@@ -28,7 +28,35 @@
 - [ ] (사용자 확인) 다운로드(yt-dlp PATH 필요)·로컬 파일 열기·영상 미리보기 정상
 - [ ] (사용자 확인) 앱 종료 후 재실행 시 데이터 유지
 
-> 주의: yt-dlp/ffmpeg는 번들하지 않음 — 사용자 PATH에 설치되어 있어야 다운로드 동작.
+---
+
+## 배포 환경 안정화 — 2026-06-13
+
+### 의존성
+
+- [x] yt-dlp 내장 (`resources/bin/yt-dlp.exe`, extraResources) — 패키징 후 `--version` 동작 확인
+- [x] yt-dlp 경로 분기 (`getYtDlpPath`: 내장 우선 / 개발 PATH)
+- [~] ffmpeg — 비번들(용량), PATH 사용 + USER_GUIDE 안내 (환경 점검에 상태 표시)
+
+### 쿠키 설정
+
+- [x] cookies.txt 파일 선택 (`dialog:selectCookiesFile`)
+- [x] 경로 저장 (`settings.json`, DB 무관)
+- [x] 다운로드 시 우선순위: 설정 cookies.txt → data/cookies.txt → 브라우저 쿠키
+- [x] cookies.txt 파일 비번들 (경로만 저장)
+
+### 첫 실행 점검
+
+- [x] `app:envCheck` IPC (yt-dlp/ffmpeg/cookies/다운로드 폴더/DB)
+- [x] 설정 화면 "환경 점검" + "쿠키 설정" 섹션
+- [x] `docs/USER_GUIDE.md` 작성
+
+### 패키지
+
+- [x] 포터블: `npm run dist` → `release/win-unpacked/ClipMiner.exe`
+- [x] 설치형: `npm run dist:installer` → `release/ClipMiner Setup 0.1.0.exe` (102MB)
+- [x] 패키징 exe 부팅 + 내장 yt-dlp 동작 확인
+- [ ] (사용자 확인) 다른 PC에서 설치 → 다운로드/재생 정상
 
 ---
 
