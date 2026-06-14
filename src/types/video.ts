@@ -39,6 +39,37 @@ export interface Video {
   downloadStatus: DownloadStatus
   localFilePath: string
   downloadedAt: string
+  /** 제작 완료 여부 */
+  isProduced?: boolean
+  /** 제작 완료 일시 */
+  producedAt?: string
+  /** 제작 메모 */
+  productionNote?: string
   createdAt: string
   updatedAt: string
+}
+
+/** 제작영상 — 내가 직접 업로드한 완성 쇼츠/릴스 */
+export interface ProducedVideo {
+  id: string
+  /** 연결된 원본 영상 id (없으면 null) */
+  sourceVideoId: string | null
+  title: string
+  localFilePath: string
+  platform: string
+  uploadUrl: string
+  memo: string
+  createdAt: string
+  uploadedAt: string
+}
+
+/** 제작영상 생성/수정 입력 (snake_case — IPC 전달용) */
+export interface ProducedVideoInput {
+  source_video_id?: string | null
+  title: string
+  local_file_path: string
+  platform?: string
+  upload_url?: string
+  memo?: string
+  uploaded_at?: string
 }

@@ -52,6 +52,9 @@ ClipMiner는 아래 기능을 지원하기 위한 데이터 구조를 설계한�
 | download_status | TEXT | 'not_downloaded' | 다운로드 상태 |
 | local_file_path | TEXT | '' | 로컬 영상 파일 경로 |
 | downloaded_at | TEXT | '' | 다운로드 완료 일시 |
+| is_produced | INTEGER | 0 | 제작 완료 여부 (0/1) — v0.1 추가개발 |
+| produced_at | TEXT | '' | 제작 완료 일시 — v0.1 추가개발 |
+| production_note | TEXT | '' | 제작 메모 — v0.1 추가개발 |
 | created_at | TEXT | datetime('now') | 레코드 생성 일시 |
 | updated_at | TEXT | datetime('now') | 레코드 수정 일시 |
 
@@ -95,6 +98,26 @@ UNIQUE 제약: (video_id, tag_id)
 
 ---
 
+### 4. produced_videos (v0.1 추가개발)
+
+내가 직접 제작·업로드한 완성 영상(쇼츠/릴스)을 관리한다.
+
+| 필드 | 타입 | 기본값 | 설명 |
+|------|------|--------|------|
+| id | INTEGER PK | AUTOINCREMENT | 고유 식별자 |
+| source_video_id | INTEGER FK | NULL | 연결된 원본 videos.id (ON DELETE SET NULL) |
+| title | TEXT | NOT NULL | 완성 영상 제목 |
+| local_file_path | TEXT | NOT NULL | 완성 영상 로컬 파일 경로 |
+| platform | TEXT | '' | 업로드 플랫폼 (Instagram/TikTok/YouTube Shorts/기타) |
+| upload_url | TEXT | '' | 업로드된 게시물 URL |
+| memo | TEXT | '' | 제작/업로드 메모 |
+| created_at | TEXT | datetime('now') | 레코드 생성 일시 |
+| uploaded_at | TEXT | '' | 업로드 일자 |
+
+> 원본 영상이 삭제돼도 제작영상은 유지되며 source_video_id만 NULL로 끊긴다(ON DELETE SET NULL).
+
+---
+
 ## 마이그레이션 전략
 
 기존 DB가 있어도 앱 실행 시 신규 필드를 안전하게 추가한다.
@@ -105,6 +128,10 @@ UNIQUE 제약: (video_id, tag_id)
 - `download_status` — v0.3.x 추가
 - `local_file_path` — v0.3.x 추가
 - `downloaded_at` — v0.3.x 추가
+- `original_title` / `translated_title` — 제목 이중화 추가
+- `tags.translated` — 태그 한국어 번역 추가
+- `is_produced` / `produced_at` / `production_note` — v0.1 추가개발(제작 상태)
+- (신규 테이블) `produced_videos` — `CREATE TABLE IF NOT EXISTS`로 생성
 
 ---
 
@@ -146,6 +173,12 @@ videos 테이블의 다음 필드를 기준으로 정렬한다.
 | updateTags(id, tags) | 태그 수정 |
 | updateDownloadStatus(id, status) | 다운로드 상태 변경 |
 | updateLocalFilePath(id, filePath) | 로컬 파일 경로 저장 |
+| updateProductionStatus(id, isProduced, note) | 제작 상태 토글 + 제작 메모 (v0.1) |
+| listProducedVideos() | 제작영상 목록 조회 (v0.1) |
+| getProducedVideo(id) | 제작영상 단건 조회 (v0.1) |
+| createProducedVideo(input) | 제작영상 등록 (v0.1) |
+| updateProducedVideo(id, input) | 제작영상 수정 (v0.1) |
+| deleteProducedVideo(id) | 제작영상 삭제 (v0.1) |
 
 ---
 

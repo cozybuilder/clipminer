@@ -117,6 +117,16 @@ function migrateDb() {
   if (!tagCols.includes('translated')) {
     db.exec(`ALTER TABLE tags ADD COLUMN translated TEXT DEFAULT ''`)
   }
+  // 제작 상태: is_produced / produced_at / production_note (v0.1 추가개발)
+  if (!cols.includes('is_produced')) {
+    db.exec(`ALTER TABLE videos ADD COLUMN is_produced INTEGER DEFAULT 0`)
+  }
+  if (!cols.includes('produced_at')) {
+    db.exec(`ALTER TABLE videos ADD COLUMN produced_at TEXT DEFAULT ''`)
+  }
+  if (!cols.includes('production_note')) {
+    db.exec(`ALTER TABLE videos ADD COLUMN production_note TEXT DEFAULT ''`)
+  }
 }
 
 function createTables() {
@@ -140,6 +150,9 @@ function createTables() {
       download_status TEXT DEFAULT 'not_downloaded',
       local_file_path TEXT DEFAULT '',
       downloaded_at TEXT DEFAULT '',
+      is_produced     INTEGER DEFAULT 0,
+      produced_at     TEXT DEFAULT '',
+      production_note TEXT DEFAULT '',
       created_at  TEXT    DEFAULT (datetime('now')),
       updated_at  TEXT    DEFAULT (datetime('now'))
     );
@@ -158,6 +171,18 @@ function createTables() {
       tag_id     INTEGER NOT NULL REFERENCES tags(id)   ON DELETE CASCADE,
       created_at TEXT DEFAULT (datetime('now')),
       UNIQUE(video_id, tag_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS produced_videos (
+      id              INTEGER PRIMARY KEY AUTOINCREMENT,
+      source_video_id INTEGER REFERENCES videos(id) ON DELETE SET NULL,
+      title           TEXT NOT NULL,
+      local_file_path TEXT NOT NULL,
+      platform        TEXT DEFAULT '',
+      upload_url      TEXT DEFAULT '',
+      memo            TEXT DEFAULT '',
+      created_at      TEXT DEFAULT (datetime('now')),
+      uploaded_at     TEXT DEFAULT ''
     );
   `)
 }
@@ -346,6 +371,9 @@ function rowToVideo(row) {
     downloadStatus: row.download_status || 'not_downloaded',
     localFilePath: row.local_file_path || '',
     downloadedAt: row.downloaded_at || '',
+    isProduced: row.is_produced === 1,
+    producedAt: row.produced_at || '',
+    productionNote: row.production_note || '',
     createdAt: row.created_at || '',
     updatedAt: row.updated_at || '',
   }
@@ -497,6 +525,95 @@ function updateLocalFilePath(id, filePath) {
   return getVideo(id)
 }
 
+// 제작 상태 토글: 체크 시 is_produced=1 + produced_at=now, 해제 시 is_produced=0 + produced_at=''.
+// production_note는 전달값으로 항상 갱신(미전달 시 기존 유지).
+function updateProductionStatus(id, isProduced, note) {
+  const produced = isProduced ? 1 : 0
+  if (note === undefined || note === null) {
+    db.prepare(`
+      UPDATE videos
+      SET is_produced = ?, produced_at = CASE WHEN ? = 1 THEN datetime('now') ELSE '' END,
+          updated_at = datetime('now')
+      WHERE id = ?
+    `).run(produced, produced, Number(id))
+  } else {
+    db.prepare(`
+      UPDATE videos
+      SET is_produced = ?, produced_at = CASE WHEN ? = 1 THEN datetime('now') ELSE '' END,
+          production_note = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(produced, produced, String(note), Number(id))
+  }
+  return getVideo(id)
+}
+
+// ── 제작영상(produced_videos) ────────────────────────────────────────────────
+function rowToProduced(row) {
+  if (!row) return null
+  return {
+    id: String(row.id),
+    sourceVideoId: row.source_video_id != null ? String(row.source_video_id) : null,
+    title: row.title || '',
+    localFilePath: row.local_file_path || '',
+    platform: row.platform || '',
+    uploadUrl: row.upload_url || '',
+    memo: row.memo || '',
+    createdAt: row.created_at || '',
+    uploadedAt: row.uploaded_at || '',
+  }
+}
+
+function listProducedVideos() {
+  const rows = db.prepare('SELECT * FROM produced_videos ORDER BY created_at DESC').all()
+  return rows.map(rowToProduced)
+}
+
+function getProducedVideo(id) {
+  return rowToProduced(db.prepare('SELECT * FROM produced_videos WHERE id = ?').get(Number(id)))
+}
+
+function createProducedVideo(input) {
+  const r = db.prepare(`
+    INSERT INTO produced_videos (source_video_id, title, local_file_path, platform, upload_url, memo, uploaded_at)
+    VALUES (@source_video_id, @title, @local_file_path, @platform, @upload_url, @memo, @uploaded_at)
+  `).run({
+    source_video_id: input.source_video_id != null && input.source_video_id !== '' ? Number(input.source_video_id) : null,
+    title: input.title || '',
+    local_file_path: input.local_file_path || '',
+    platform: input.platform || '',
+    upload_url: input.upload_url || '',
+    memo: input.memo || '',
+    uploaded_at: input.uploaded_at || '',
+  })
+  return getProducedVideo(String(r.lastInsertRowid))
+}
+
+function updateProducedVideo(id, input) {
+  db.prepare(`
+    UPDATE produced_videos
+    SET source_video_id = @source_video_id, title = @title, local_file_path = @local_file_path,
+        platform = @platform, upload_url = @upload_url, memo = @memo, uploaded_at = @uploaded_at
+    WHERE id = @id
+  `).run({
+    id: Number(id),
+    source_video_id: input.source_video_id != null && input.source_video_id !== '' ? Number(input.source_video_id) : null,
+    title: input.title || '',
+    local_file_path: input.local_file_path || '',
+    platform: input.platform || '',
+    upload_url: input.upload_url || '',
+    memo: input.memo || '',
+    uploaded_at: input.uploaded_at || '',
+  })
+  return getProducedVideo(id)
+}
+
+function deleteProducedVideo(id) {
+  const exists = db.prepare('SELECT id FROM produced_videos WHERE id = ?').get(Number(id))
+  if (!exists) return { success: false }
+  db.prepare('DELETE FROM produced_videos WHERE id = ?').run(Number(id))
+  return { success: true }
+}
+
 function getDbFilePath() {
   return getDbPath()
 }
@@ -504,5 +621,6 @@ function getDbFilePath() {
 module.exports = {
   initDb, listVideos, getVideo, createVideo, deleteVideo,
   toggleFavorite, updateMemo, updateTags, getDbFilePath,
-  updateDownloadStatus, updateLocalFilePath,
+  updateDownloadStatus, updateLocalFilePath, updateProductionStatus,
+  listProducedVideos, getProducedVideo, createProducedVideo, updateProducedVideo, deleteProducedVideo,
 }

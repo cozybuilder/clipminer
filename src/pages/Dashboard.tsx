@@ -1,12 +1,19 @@
 import { useState, useEffect } from 'react'
-import { Search, Film, Star, Settings, Download, CheckSquare, Trash2 } from 'lucide-react'
+import { Search, Film, Star, StarOff, Settings, Download, CheckSquare, Trash2, CheckCircle2, Circle, Clapperboard } from 'lucide-react'
 import { useDashboardStore } from '@/stores/dashboardStore'
+import { useProducedStore } from '@/stores/producedStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import VideoCard from '@/components/VideoCard'
 import StatCard from '@/components/StatCard'
 import type { Video } from '@/types/video'
 
-type HomeFilter = 'all' | 'favorite' | 'douyin' | 'xiaohongshu'
+// 홈 그리드 필터(원본 영상 대상). '제작영상'은 별도 화면으로 이동한다.
+type HomeFilter = 'unproduced' | 'favorite' | 'produced'
+const FILTER_LABEL: Record<HomeFilter, string> = {
+  unproduced: '미제작영상',
+  favorite: '즐겨찾기(미제작)',
+  produced: '제작완료',
+}
 
 // 대소문자/공백을 무시한 비교용 정규화
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '')
@@ -21,20 +28,25 @@ export default function Dashboard() {
     toggleFavorite,
     deleteVideos,
     loadVideos,
+    bulkSetFavorite,
+    bulkSetProduced,
   } = useDashboardStore()
+  const { produced, load: loadProduced } = useProducedStore()
 
-  const [filter, setFilter] = useState<HomeFilter>('all')
+  const [filter, setFilter] = useState<HomeFilter>('unproduced')
   const [selected, setSelected] = useState<Set<string>>(new Set())
+
+  useEffect(() => { loadProduced() }, [loadProduced])
 
   // 필터/검색이 바뀌면 선택 상태 초기화 (보이지 않는 영상이 선택된 채 남지 않도록)
   useEffect(() => {
     setSelected(new Set())
   }, [filter, searchQuery])
 
-  const totalCount = videos.length
-  const favoriteCount = videos.filter((v) => v.isFavorite).length
-  const douyinCount = videos.filter((v) => v.platform === 'douyin').length
-  const xiaohongshuCount = videos.filter((v) => v.platform === 'xiaohongshu').length
+  // 제작 상태 기준 카운트
+  const unproducedCount = videos.filter((v) => !v.isProduced).length
+  const favoriteUnproducedCount = videos.filter((v) => v.isFavorite && !v.isProduced).length
+  const producedCount = videos.filter((v) => v.isProduced).length
 
   // 검색 대상: translated_title / original_title / title / tags(한국어 + 중국어)
   const searchHaystack = (v: Video) => {
@@ -44,14 +56,12 @@ export default function Dashboard() {
 
   const q = norm(searchQuery)
   const results = videos.filter((v) => {
-    if (filter === 'favorite' && !v.isFavorite) return false
-    if (filter === 'douyin' && v.platform !== 'douyin') return false
-    if (filter === 'xiaohongshu' && v.platform !== 'xiaohongshu') return false
+    if (filter === 'unproduced' && v.isProduced) return false
+    if (filter === 'favorite' && (!v.isFavorite || v.isProduced)) return false
+    if (filter === 'produced' && !v.isProduced) return false
     if (q && !searchHaystack(v).includes(q)) return false
     return true
   })
-
-  const isFiltering = filter !== 'all' || q.length > 0
 
   // ── 선택/삭제 ─────────────────────────────────────────────────────────────
   const visibleIds = results.map((v) => v.id)
@@ -67,6 +77,16 @@ export default function Dashboard() {
   }
   const toggleSelectAll = () => {
     setSelected(allSelected ? new Set() : new Set(visibleIds))
+  }
+  const handleBulkFavorite = async (value: boolean) => {
+    if (selected.size === 0) return
+    await bulkSetFavorite([...selected], value)
+    setSelected(new Set())
+  }
+  const handleBulkProduced = async (value: boolean) => {
+    if (selected.size === 0) return
+    await bulkSetProduced([...selected], value)
+    setSelected(new Set())
   }
   const handleDeleteSelected = async () => {
     if (selected.size === 0) return
@@ -135,42 +155,41 @@ export default function Dashboard() {
         {/* Stat cards (클릭 시 필터) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
-            label="저장된 영상"
-            value={totalCount}
+            label="미제작영상"
+            value={unproducedCount}
             icon={<Film size={18} />}
-            active={filter === 'all'}
-            onClick={() => setFilter('all')}
+            active={filter === 'unproduced'}
+            onClick={() => setFilter('unproduced')}
           />
           <StatCard
-            label="즐겨찾기"
-            value={favoriteCount}
+            label="즐겨찾기(미제작)"
+            value={favoriteUnproducedCount}
             icon={<Star size={18} />}
             active={filter === 'favorite'}
             onClick={() => setFilter('favorite')}
           />
           <StatCard
-            label="Douyin"
-            value={douyinCount}
-            icon={<span className="text-pink-400 font-bold text-sm">D</span>}
-            active={filter === 'douyin'}
-            onClick={() => setFilter('douyin')}
+            label="제작완료"
+            value={producedCount}
+            icon={<CheckCircle2 size={18} />}
+            active={filter === 'produced'}
+            onClick={() => setFilter('produced')}
           />
           <StatCard
-            label="Xiaohongshu"
-            value={xiaohongshuCount}
-            icon={<span className="text-red-400 font-bold text-sm">X</span>}
-            active={filter === 'xiaohongshu'}
-            onClick={() => setFilter('xiaohongshu')}
+            label="제작영상"
+            value={produced.length}
+            icon={<Clapperboard size={18} />}
+            onClick={() => navigateTo('produced')}
           />
         </div>
 
         {/* Result count + 선택 도구 */}
         <div className="flex items-center justify-between gap-3">
           <p className="text-subtext text-sm">
-            {isFiltering ? `검색 결과 ${results.length}개` : `전체 ${results.length}개`}
+            {q ? `검색 결과 ${results.length}개` : `${FILTER_LABEL[filter]} ${results.length}개`}
             {selected.size > 0 && <span className="text-primary"> · {selected.size}개 선택</span>}
           </p>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-2 flex-shrink-0">
             {results.length > 0 && (
               <button
                 onClick={toggleSelectAll}
@@ -179,6 +198,37 @@ export default function Dashboard() {
                 <CheckSquare size={14} />
                 {allSelected ? '선택 해제' : '전체 선택'}
               </button>
+            )}
+            {selected.size > 0 && (
+              <>
+                {filter === 'produced' ? (
+                  <button
+                    onClick={() => handleBulkProduced(false)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card border border-border text-subtext text-sm hover:text-text hover:border-primary/50 transition-colors"
+                  >
+                    <Circle size={14} /> 미제작으로 변경
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => handleBulkProduced(true)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary text-sm hover:bg-primary/20 transition-colors"
+                  >
+                    <CheckCircle2 size={14} /> 제작완료
+                  </button>
+                )}
+                <button
+                  onClick={() => handleBulkFavorite(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card border border-border text-subtext text-sm hover:text-primary hover:border-primary/50 transition-colors"
+                >
+                  <Star size={14} /> 즐겨찾기 추가
+                </button>
+                <button
+                  onClick={() => handleBulkFavorite(false)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card border border-border text-subtext text-sm hover:text-text hover:border-border/80 transition-colors"
+                >
+                  <StarOff size={14} /> 즐겨찾기 해제
+                </button>
+              </>
             )}
             {selected.size > 0 && (
               <button
@@ -215,10 +265,10 @@ export default function Dashboard() {
           <div className="flex flex-col items-center justify-center py-24 text-subtext">
             <Film size={48} className="mb-4 opacity-30" />
             <p className="text-lg font-medium">
-              {isFiltering ? '조건에 맞는 영상이 없습니다' : '저장된 영상이 없습니다'}
+              {q ? '조건에 맞는 영상이 없습니다' : `${FILTER_LABEL[filter]} 영상이 없습니다`}
             </p>
             <p className="text-sm mt-1 opacity-70">
-              {isFiltering ? '다른 키워드나 필터를 시도해보세요' : '다운로드 화면에서 영상을 추가하세요'}
+              {q ? '다른 키워드나 필터를 시도해보세요' : '다운로드 화면에서 영상을 추가하세요'}
             </p>
           </div>
         )}

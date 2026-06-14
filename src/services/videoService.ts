@@ -99,6 +99,13 @@ export const videoService = {
     return null
   },
 
+  async updateProduction(id: string, isProduced: boolean, note?: string): Promise<Video | null> {
+    if (isElectron) {
+      return window.electronAPI!.videos.updateProduction(id, isProduced, note)
+    }
+    return null
+  },
+
   async selectVideoFile(): Promise<string | null> {
     if (isElectron) {
       return window.electronAPI!.dialog.selectVideoFile()

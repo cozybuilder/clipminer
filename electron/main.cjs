@@ -21,7 +21,8 @@ const { pathToFileURL } = require('url')
 const {
   initDb, listVideos, getVideo, createVideo, deleteVideo,
   toggleFavorite, updateMemo, updateTags, getDbFilePath,
-  updateDownloadStatus, updateLocalFilePath,
+  updateDownloadStatus, updateLocalFilePath, updateProductionStatus,
+  listProducedVideos, getProducedVideo, createProducedVideo, updateProducedVideo, deleteProducedVideo,
 } = require('./database.cjs')
 const { toKoreanTitle, extractHashtags } = require('./titleTranslate.cjs')
 
@@ -195,6 +196,14 @@ function registerIpcHandlers() {
   ipcMain.handle('videos:updateTags', (_, id, tags) => updateTags(id, tags))
   ipcMain.handle('videos:updateDownloadStatus', (_, id, status) => updateDownloadStatus(id, status))
   ipcMain.handle('videos:updateLocalFilePath', (_, id, filePath) => updateLocalFilePath(id, filePath))
+  ipcMain.handle('videos:updateProduction', (_, id, isProduced, note) => updateProductionStatus(id, isProduced, note))
+
+  // ── 제작영상 관리 (produced_videos) ──────────────────────────────────────────
+  ipcMain.handle('produced:list', () => listProducedVideos())
+  ipcMain.handle('produced:get', (_, id) => getProducedVideo(id))
+  ipcMain.handle('produced:create', (_, input) => createProducedVideo(input))
+  ipcMain.handle('produced:update', (_, id, input) => updateProducedVideo(id, input))
+  ipcMain.handle('produced:delete', (_, id) => deleteProducedVideo(id))
 
   // ── 다이얼로그 / 셸 ────────────────────────────────────────────────────────
   ipcMain.handle('dialog:selectVideoFile', async () => {

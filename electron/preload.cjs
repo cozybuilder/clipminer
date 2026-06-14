@@ -13,6 +13,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     updateTags: (id, tags) => ipcRenderer.invoke('videos:updateTags', id, tags),
     updateDownloadStatus: (id, status) => ipcRenderer.invoke('videos:updateDownloadStatus', id, status),
     updateLocalFilePath: (id, filePath) => ipcRenderer.invoke('videos:updateLocalFilePath', id, filePath),
+    /** 제작 상태 토글 (제작완료 체크/해제 + 메모) */
+    updateProduction: (id, isProduced, note) => ipcRenderer.invoke('videos:updateProduction', id, isProduced, note),
+  },
+  // ── 제작영상 관리 ────────────────────────────────────────────────────────────
+  produced: {
+    list: () => ipcRenderer.invoke('produced:list'),
+    get: (id) => ipcRenderer.invoke('produced:get', id),
+    create: (input) => ipcRenderer.invoke('produced:create', input),
+    update: (id, input) => ipcRenderer.invoke('produced:update', id, input),
+    delete: (id) => ipcRenderer.invoke('produced:delete', id),
   },
   dialog: {
     selectVideoFile: () => ipcRenderer.invoke('dialog:selectVideoFile'),

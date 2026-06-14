@@ -21,6 +21,11 @@ interface DashboardState {
   deleteVideos: (ids: string[]) => Promise<{ deletedCount: number; failedFiles: string[] }>
   updateDownloadStatus: (id: string, status: DownloadStatus) => Promise<void>
   updateLocalFilePath: (id: string, filePath: string) => Promise<void>
+  updateProduction: (id: string, isProduced: boolean, note?: string) => Promise<void>
+  /** 선택 영상 일괄 즐겨찾기 설정 (이미 해당 상태인 항목은 건너뜀) */
+  bulkSetFavorite: (ids: string[], value: boolean) => Promise<void>
+  /** 선택 영상 일괄 제작완료/해제 (이미 해당 상태인 항목은 건너뜀) */
+  bulkSetProduced: (ids: string[], value: boolean) => Promise<void>
   filteredVideos: () => Video[]
 }
 
@@ -130,6 +135,38 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
         videos: state.videos.map((v) => (v.id === id ? updated : v)),
       }))
     }
+  },
+
+  updateProduction: async (id, isProduced, note) => {
+    set((state) => ({
+      videos: state.videos.map((v) =>
+        v.id === id ? { ...v, isProduced, ...(note !== undefined ? { productionNote: note } : {}) } : v,
+      ),
+    }))
+    const updated = await videoService.updateProduction(id, isProduced, note)
+    if (updated) {
+      set((state) => ({
+        videos: state.videos.map((v) => (v.id === id ? updated : v)),
+      }))
+    }
+  },
+
+  bulkSetFavorite: async (ids, value) => {
+    const { videos, toggleFavorite } = get()
+    const targets = ids.filter((id) => {
+      const v = videos.find((x) => x.id === id)
+      return v && !!v.isFavorite !== value
+    })
+    for (const id of targets) await toggleFavorite(id)
+  },
+
+  bulkSetProduced: async (ids, value) => {
+    const { videos, updateProduction } = get()
+    const targets = ids.filter((id) => {
+      const v = videos.find((x) => x.id === id)
+      return v && !!v.isProduced !== value
+    })
+    for (const id of targets) await updateProduction(id, value)
   },
 
   addVideo: async (input) => {

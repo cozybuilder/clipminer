@@ -1,4 +1,4 @@
-import type { Video, DownloadStatus } from './video'
+import type { Video, DownloadStatus, ProducedVideo, ProducedVideoInput } from './video'
 
 export interface CreateVideoInput {
   platform: string
@@ -63,6 +63,16 @@ interface ElectronAPI {
     updateTags: (id: string, tags: string[]) => Promise<Video | null>
     updateDownloadStatus: (id: string, status: DownloadStatus) => Promise<Video | null>
     updateLocalFilePath: (id: string, filePath: string) => Promise<Video | null>
+    /** 제작 상태 토글 (제작완료 체크/해제 + 메모) */
+    updateProduction: (id: string, isProduced: boolean, note?: string) => Promise<Video | null>
+  }
+  /** 제작영상 관리 (내가 업로드한 완성 영상) */
+  produced: {
+    list: () => Promise<ProducedVideo[]>
+    get: (id: string) => Promise<ProducedVideo | null>
+    create: (input: ProducedVideoInput) => Promise<ProducedVideo | null>
+    update: (id: string, input: ProducedVideoInput) => Promise<ProducedVideo | null>
+    delete: (id: string) => Promise<{ success: boolean }>
   }
   dialog: {
     selectVideoFile: () => Promise<string | null>

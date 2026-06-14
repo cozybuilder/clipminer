@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-type Page = 'dashboard' | 'video-detail' | 'settings' | 'download'
+type Page = 'dashboard' | 'video-detail' | 'settings' | 'download' | 'produced'
 
 interface NavigationState {
   currentPage: Page

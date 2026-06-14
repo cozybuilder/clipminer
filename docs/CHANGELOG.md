@@ -8,6 +8,37 @@
 
 ## [Unreleased]
 
+### Added — 2026-06-14  영상 일괄 수정 (선택 작업)
+
+- 홈 화면에서 체크박스로 여러 영상 선택 → 일괄 처리 (선택 개수 표시, 전체 선택/해제, 작업 후 선택 초기화 — 기존 선택 UI 활용)
+- 일괄 작업 버튼: **제작완료 / 미제작으로 변경**(제작완료 목록), **즐겨찾기 추가 / 해제**, 선택 삭제(기존)
+- `dashboardStore`에 `bulkSetFavorite(ids, value)` / `bulkSetProduced(ids, value)` 추가 — 기존 `toggleFavorite`·`updateProduction` 재사용, **DB 구조 변경 없음**(이미 해당 상태인 항목은 건너뜀)
+- 기능정의서 6-4 "영상 일괄 수정" 추가
+
+### Added — 2026-06-14  제작 관리 (영상 제작 상태 + 제작영상 업로드 관리)
+
+"영상 수집/저장"에서 "제작 진행상태 관리 + 제작영상 업로드 관리"로 확장.
+
+**원본 영상 제작 상태**
+
+- `videos` 테이블에 `is_produced` / `produced_at` / `production_note` 추가 (ALTER 마이그레이션, 기존 데이터 유지)
+- VideoDetail "제작 상태" 섹션: 제작완료 체크/해제(완료일 자동 기록) + 제작 메모
+- DB: `updateProductionStatus(id, isProduced, note)` + IPC `videos:updateProduction`
+
+**홈 화면 필터 변경**
+
+- 저장된영상/즐겨찾기/Douyin/Xiaohongshu → **미제작영상 / 즐겨찾기(미제작) / 제작완료 / 제작영상**
+- 앞 3개는 원본 영상 그리드 필터, "제작영상"은 제작영상 관리 화면으로 이동
+
+**제작영상 관리 (신규 화면)**
+
+- `produced_videos` 테이블 신규 (source_video_id FK ON DELETE SET NULL)
+- 화면(`ProducedVideos.tsx`) + 추가/수정 모달(`ProducedVideoModal.tsx`) + `producedStore`
+- 기능: 파일 선택·제목·원본 영상 연결·플랫폼(Instagram/TikTok/YouTube Shorts/기타)·업로드 URL·날짜·메모, 재생/폴더 열기/업로드 URL 열기/수정/삭제
+- DB: `listProducedVideos`/`getProducedVideo`/`createProducedVideo`/`updateProducedVideo`/`deleteProducedVideo` + IPC `produced:*`
+
+**문서**: 기능정의서·DB설계서 갱신. 마이그레이션으로 기존 DB 안전 확장(부팅 시 컬럼/테이블 자동 추가 확인).
+
 ### Fixed — 2026-06-14  다운로드 쿠키 방식 (Chrome 자동 폴백 제거)
 
 - 증상: 패키징 exe에서 cookies.txt 미설정 시 `--cookies-from-browser chrome` 자동 사용 → `Could not copy Chrome cookie database`(DPAPI) 실패.

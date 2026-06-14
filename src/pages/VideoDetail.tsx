@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   ArrowLeft, Star, Copy,
   Calendar, Tag, FileText, Film,
-  Pencil, Check, X, Trash2, Download, FolderOpen,
+  Pencil, Check, X, Trash2, Download, FolderOpen, Clapperboard, CheckCircle2, Circle,
 } from 'lucide-react'
 import { useDashboardStore } from '@/stores/dashboardStore'
 import { useNavigationStore } from '@/stores/navigationStore'
@@ -13,13 +13,17 @@ import { toVideoSrc } from '@/utils/media'
 
 export default function VideoDetail() {
   const { selectedVideoId, goBack } = useNavigationStore()
-  const { videos, toggleFavorite, updateVideoMemo, deleteVideos } = useDashboardStore()
+  const { videos, toggleFavorite, updateVideoMemo, deleteVideos, updateProduction } = useDashboardStore()
 
   const video = videos.find((v) => v.id === selectedVideoId)
 
   // Memo edit state
   const [memoEditing, setMemoEditing] = useState(false)
   const [memoDraft, setMemoDraft] = useState('')
+
+  // 제작 메모 draft (video 변경 시 동기화)
+  const [prodDraft, setProdDraft] = useState('')
+  useEffect(() => { setProdDraft(video?.productionNote ?? '') }, [video?.id, video?.productionNote])
 
   // Delete state
   const [deleteConfirm, setDeleteConfirm] = useState(false)
@@ -104,6 +108,14 @@ export default function VideoDetail() {
       document.execCommand('copy')
       document.body.removeChild(el)
     }
+  }
+
+  // 제작 상태
+  const handleToggleProduced = async () => {
+    await updateProduction(video!.id, !video!.isProduced, video!.productionNote)
+  }
+  const handleSaveProdNote = async () => {
+    await updateProduction(video!.id, !!video!.isProduced, prodDraft.trim())
   }
 
   return (
@@ -272,6 +284,53 @@ export default function VideoDetail() {
               ) : (
                 <p className="text-subtext/50 text-sm">태그 없음</p>
               )}
+            </div>
+
+            {/* 제작 상태 */}
+            <div className="bg-card border border-border rounded-card p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Clapperboard size={15} className="text-subtext" />
+                <p className="text-subtext text-xs">제작 상태</p>
+              </div>
+
+              <button
+                onClick={handleToggleProduced}
+                className={`w-full flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${
+                  video.isProduced
+                    ? 'bg-primary/15 border-primary/40 text-primary'
+                    : 'bg-background border-border text-subtext hover:text-text hover:border-primary/40'
+                }`}
+              >
+                {video.isProduced ? <CheckCircle2 size={17} /> : <Circle size={17} />}
+                {video.isProduced ? '제작완료' : '제작완료로 표시'}
+              </button>
+
+              {video.isProduced && video.producedAt && (
+                <p className="flex items-center gap-2 mt-3 text-sm text-subtext">
+                  <Calendar size={13} className="flex-shrink-0" />
+                  <span>제작 완료: {formatDate(video.producedAt)}</span>
+                </p>
+              )}
+
+              {/* 제작 메모 */}
+              <div className="mt-3">
+                <p className="text-subtext text-xs mb-1.5">제작 메모</p>
+                <textarea
+                  value={prodDraft}
+                  onChange={(e) => setProdDraft(e.target.value)}
+                  rows={2}
+                  placeholder="편집 포인트, 업로드 계획 등"
+                  className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-text placeholder:text-subtext/50 focus:outline-none focus:border-primary/60 transition-colors resize-none leading-relaxed"
+                />
+                {prodDraft !== (video.productionNote ?? '') && (
+                  <button
+                    onClick={handleSaveProdNote}
+                    className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white text-xs rounded-lg hover:bg-primary/90 transition-colors"
+                  >
+                    <Check size={12} /> 메모 저장
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Download Management */}
