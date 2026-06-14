@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Heart, Eye, MessageCircle, Star, Check } from 'lucide-react'
 import type { Video } from '@/types/video'
 import { formatNumber, formatDate } from '@/utils/format'
@@ -18,6 +18,13 @@ export default function VideoCard({ video, onToggleFavorite, onClick, selected, 
   const hasLocalVideo = !!video.localFilePath
   const displayTitle = video.translatedTitle || video.originalTitle || video.title
 
+  // 언마운트(삭제 등) 시 재생 중 video의 파일 핸들을 해제해 삭제 EBUSY를 방지한다.
+  const videoRef = useRef<HTMLVideoElement>(null)
+  useEffect(() => () => {
+    const el = videoRef.current
+    if (el) { try { el.pause(); el.removeAttribute('src'); el.load() } catch { /* noop */ } }
+  }, [])
+
   return (
     <div
       onClick={() => onClick(video.id)}
@@ -35,6 +42,7 @@ export default function VideoCard({ video, onToggleFavorite, onClick, selected, 
       >
         {hasLocalVideo && hover ? (
           <video
+            ref={videoRef}
             src={toVideoSrc(video.localFilePath)}
             className="w-full h-full object-cover"
             autoPlay

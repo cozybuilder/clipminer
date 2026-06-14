@@ -69,6 +69,30 @@ function collectVideoFiles(mp4Path) {
   return [mp4Path, base + '.jpg', base + '.jpeg', base + '.webp', base + '.png']
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// 파일 삭제(재시도). 핸들 해제 지연으로 인한 EBUSY/EPERM/EACCES는 잠시 대기 후 재시도한다.
+// 반환: 'missing'(없음) | 'deleted'(삭제됨) | 'failed'(잠겨서 실패)
+async function deleteFileWithRetry(f, attempts = 3) {
+  if (!fs.existsSync(f)) return 'missing'
+  for (let i = 0; i < attempts; i++) {
+    try {
+      fs.unlinkSync(f)
+      return 'deleted'
+    } catch (err) {
+      const code = err && err.code
+      if (!fs.existsSync(f)) return 'deleted' // 레이스: 그새 삭제됨
+      if (i < attempts - 1 && (code === 'EBUSY' || code === 'EPERM' || code === 'EACCES')) {
+        await sleep(300) // 핸들 해제 대기 후 재시도
+        continue
+      }
+      console.error('[deleteWithFiles] 파일 삭제 실패:', f, code || err)
+      return 'failed'
+    }
+  }
+  return fs.existsSync(f) ? 'failed' : 'deleted'
+}
+
 // ── 배포 환경 헬퍼 ─────────────────────────────────────────────────────────────
 // yt-dlp 실행 경로: 패키징 시 내장(resources/bin/yt-dlp.exe) 우선, 없거나 개발이면 PATH의 'yt-dlp'.
 function getYtDlpPath() {
@@ -169,22 +193,23 @@ function registerIpcHandlers() {
   // ── 영상 관리 ──────────────────────────────────────────────────────────────
   ipcMain.handle('videos:create', (_, input) => createVideo(input))
   ipcMain.handle('videos:delete', (_, id) => deleteVideo(id))
-  // videos:deleteWithFiles — DB 행 삭제 + 로컬 mp4/썸네일 파일 삭제.
-  //   파일이 없으면 무시하고 DB 삭제는 진행. 삭제 실패 파일은 failed로 반환(보고용).
-  //   실제 파일명/경로는 읽기만 하고, 다운로드 로직과 무관.
-  ipcMain.handle('videos:deleteWithFiles', (_, id) => {
+  // videos:deleteWithFiles — 로컬 mp4/썸네일 파일 삭제 후 DB 행 삭제.
+  //   파일이 없으면 무시. EBUSY(파일 사용 중)는 재시도(deleteFileWithRetry).
+  //   재시도 후에도 파일이 잠겨 실패하면 DB 행은 삭제하지 않는다(엔트리·파일 일관성 유지) → reason: 'file_locked'.
+  ipcMain.handle('videos:deleteWithFiles', async (_, id) => {
     const video = getVideo(id)
     const deleted = []
     const failed = []
     if (video && video.localFilePath) {
       for (const f of collectVideoFiles(video.localFilePath)) {
-        try {
-          if (fs.existsSync(f)) { fs.unlinkSync(f); deleted.push(f) }
-        } catch (err) {
-          console.error('[videos:deleteWithFiles] 파일 삭제 실패:', f, err?.message || err)
-          failed.push(f)
-        }
+        const r = await deleteFileWithRetry(f)
+        if (r === 'deleted') deleted.push(f)
+        else if (r === 'failed') failed.push(f)
       }
+    }
+    // 파일이 사용 중이라 못 지웠으면 DB도 유지(영상이 목록에서 사라졌는데 파일만 남는 상황 방지)
+    if (failed.length > 0) {
+      return { success: false, reason: 'file_locked', deleted, failed }
     }
     const dbResult = deleteVideo(id)
     return { success: !!(dbResult && dbResult.success), deleted, failed }

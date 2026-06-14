@@ -8,6 +8,15 @@
 
 ## [Unreleased]
 
+### Fixed — 2026-06-14  영상 삭제 시 파일 핸들 해제 (EBUSY)
+
+- 증상: 삭제 시 `EBUSY: resource busy or locked` — 앱 내 `<video>`(clip:// 스트림)가 mp4 파일 핸들을 점유.
+- 렌더러: VideoCard/VideoDetail의 `<video>`를 삭제(언마운트) 전에 pause → src 제거 → load로 핸들 해제 + 짧은 대기.
+- main(`videos:deleteWithFiles`): `fs.unlink`를 EBUSY/EPERM/EACCES 시 300ms 간격 최대 3회 **재시도**.
+- 재시도 후에도 파일이 잠겨 실패하면 **DB 행도 삭제하지 않음**(목록에서 사라졌는데 파일만 남는 불일치 방지) → `reason: 'file_locked'`.
+- 안내 문구 개선: "영상 N개 삭제됨 / 일부 로컬 파일 M개는 사용 중이라 삭제 실패 — 앱 재시작 후 재시도".
+- 제작영상 삭제는 DB만 삭제(파일 미삭제·외부 재생)라 동일 문제 없음.
+
 ### Added — 2026-06-14  영상 일괄 수정 (선택 작업)
 
 - 홈 화면에서 체크박스로 여러 영상 선택 → 일괄 처리 (선택 개수 표시, 전체 선택/해제, 작업 후 선택 초기화 — 기존 선택 UI 활용)

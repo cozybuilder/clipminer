@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   ArrowLeft, Star, Copy,
   Calendar, Tag, FileText, Film,
@@ -32,6 +32,7 @@ export default function VideoDetail() {
   // Local video playback state (hover 또는 click 시 재생)
   const [videoHover, setVideoHover] = useState(false)
   const [videoPlaying, setVideoPlaying] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
 
   if (!video) {
     return (
@@ -61,10 +62,23 @@ export default function VideoDetail() {
       return
     }
     setDeleting(true)
+    // 재생 중인 video의 파일 핸들 해제: pause → src 제거 → load → 언마운트 → 짧은 대기
+    const el = videoRef.current
+    if (el) { try { el.pause(); el.removeAttribute('src'); el.load() } catch { /* noop */ } }
+    setVideoPlaying(false)
+    setVideoHover(false)
+    await new Promise((r) => setTimeout(r, 250))
+
     const { failedFiles } = await deleteVideos([video!.id]) // DB + 로컬 mp4/썸네일 삭제
     if (failedFiles.length > 0) {
-      console.warn('[삭제] 일부 로컬 파일 삭제 실패:', failedFiles)
-      window.alert(`일부 로컬 파일(${failedFiles.length}개)을 삭제하지 못했습니다. (콘솔 참고)`)
+      console.warn('[삭제] 사용 중인 파일:', failedFiles)
+      window.alert(
+        '파일이 앱 또는 다른 프로그램에서 사용 중이라 삭제하지 못했습니다.\n' +
+        '앱을 재시작한 뒤 다시 삭제해주세요.',
+      )
+      setDeleting(false)
+      setDeleteConfirm(false)
+      return // 삭제 실패 → 상세 화면 유지 (DB도 보존됨)
     }
     goBack()
   }
@@ -174,6 +188,7 @@ export default function VideoDetail() {
                 <>
                   {/* hover: 음소거 미리보기 / click: 소리 ON + 컨트롤 */}
                   <video
+                    ref={videoRef}
                     src={toVideoSrc(video.localFilePath)}
                     className="w-full h-full object-cover"
                     autoPlay

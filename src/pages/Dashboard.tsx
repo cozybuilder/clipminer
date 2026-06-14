@@ -95,10 +95,11 @@ export default function Dashboard() {
     setSelected(new Set())
     await loadVideos() // 목록 새로고침
     if (failedFiles.length > 0) {
-      console.warn('[삭제] 일부 로컬 파일 삭제 실패:', failedFiles)
+      console.warn('[삭제] 사용 중인 파일:', failedFiles)
       window.alert(
-        `영상 ${deletedCount}개를 삭제했습니다.\n` +
-        `일부 로컬 파일(${failedFiles.length}개)을 삭제하지 못했습니다. (콘솔 참고)`,
+        `영상 ${deletedCount}개 삭제됨\n` +
+        `일부 로컬 파일 ${failedFiles.length}개는 앱 또는 다른 프로그램에서 사용 중이라 삭제하지 못했습니다.\n` +
+        `앱을 재시작한 뒤 다시 삭제해주세요.`,
       )
     }
   }

@@ -55,7 +55,7 @@ interface ElectronAPI {
     create: (input: CreateVideoInput) => Promise<CreateVideoResult>
     delete: (id: string) => Promise<{ success: boolean }>
     /** DB 삭제 + 로컬 mp4/썸네일 파일 삭제 */
-    deleteWithFiles: (id: string) => Promise<{ success: boolean; deleted: string[]; failed: string[] }>
+    deleteWithFiles: (id: string) => Promise<{ success: boolean; reason?: string; deleted: string[]; failed: string[] }>
     list: () => Promise<Video[]>
     get: (id: string) => Promise<Video | null>
     toggleFavorite: (id: string) => Promise<Video | null>
