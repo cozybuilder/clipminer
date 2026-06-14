@@ -30,6 +30,27 @@
 
 ---
 
+## 쿠키 수정 / 재패키징 — 2026-06-14
+
+### 코드 수정 (완료)
+
+- [x] Chrome 브라우저 쿠키 자동 폴백 제거 (`main.cjs`: `cookieArgs = cookiesPath ? ['--cookies', …] : []`)
+- [x] 쿠키 우선순위: 설정 cookies.txt → data/cookies.txt → 없음
+- [x] 다운로드 안내 문구 변경 (Download.tsx)
+- [x] `node --check` / `type-check` / `vite build` 통과
+- [x] 소스 검증: `main.cjs`에 "쿠키 방식: 없음" 있음, "Chrome browser cookies"/"--cookies-from-browser" 없음
+
+### 재패키징 (⚠ 미완료 — 환경 차단)
+
+- [x] 실행 중 구버전 ClipMiner 프로세스 종료 확인
+- [ ] `npm run dist` 성공 ← **Windows Defender 실시간 검사가 `win-unpacked.tmp` 잠금 → EPERM rename 반복 실패**
+- [ ] `app.asar` 문자열 검사: "Chrome browser cookies" 없음 / "쿠키 방식: 없음" 있음 (재빌드 후 확인)
+- [ ] `release/win-unpacked/ClipMiner.exe` 빌드 시각 갱신 확인
+
+> 재빌드 방법(관리자 필요): Windows 보안 → 실시간 보호 일시 끄기(또는 `Add-MpPreference -ExclusionPath C:\projects\ClipMiner` 관리자 PowerShell) → `npm run dist` / `npm run dist:installer`.
+
+---
+
 ## 배포 환경 안정화 — 2026-06-13
 
 ### 의존성

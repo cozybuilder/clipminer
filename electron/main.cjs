@@ -295,15 +295,13 @@ function registerIpcHandlers() {
 
     const outTemplate = path.join(downloadsDir, '%(title)s.%(ext)s')
 
-    // 쿠키 우선순위: 설정된 cookies.txt > userData/data/cookies.txt > Chrome 브라우저 쿠키.
-    // (Chrome DPAPI 복호화 실패 환경에서는 cookies.txt 사용 권장 — Settings에서 직접 지정 가능)
+    // 쿠키 우선순위: 설정된 cookies.txt > userData/data/cookies.txt > (없으면) 쿠키 없이 실행.
+    // Chrome 브라우저 쿠키 자동 사용은 비활성화(패키징 환경에서 DB 복사/복호화 실패 — DPAPI).
     const cookiesPath = resolveCookiesPath()
-    const cookieArgs = cookiesPath
-      ? ['--cookies', cookiesPath]
-      : ['--cookies-from-browser', 'chrome']
+    const cookieArgs = cookiesPath ? ['--cookies', cookiesPath] : []
     const cookieLog = cookiesPath
       ? `쿠키 방식: cookies.txt\n쿠키 파일: ${cookiesPath}`
-      : '쿠키 방식: Chrome browser cookies'
+      : '쿠키 방식: 없음 (설정에서 cookies.txt 지정 가능)'
 
     const ytDlp = getYtDlpPath()
     const args = [
@@ -340,11 +338,11 @@ function registerIpcHandlers() {
       child.on('close', (code) => {
         const log = withCookieLog(`${stdout}\n${stderr}`)
         if (code !== 0) {
-          // Chrome 쿠키 복호화/접근 실패(DPAPI 등) → cookies.txt 사용 안내
-          const cookieDecryptError = /Failed to decrypt with DPAPI|DPAPI|could not copy chrome cookie/i.test(stderr)
-          const error = cookieDecryptError
-            ? 'Chrome 쿠키 복호화에 실패했습니다. 설정에서 cookies.txt 파일을 지정해주세요.'
-            : (stderr.trim() || `yt-dlp 종료 코드 ${code}`)
+          let error = stderr.trim() || `yt-dlp 종료 코드 ${code}`
+          // 쿠키 없이 실행 중 실패 → cookies.txt 지정 안내
+          if (!cookiesPath) {
+            error = `${error}\n\nDouyin 다운로드가 실패하면 설정에서 cookies.txt를 지정해주세요.`
+          }
           done({ success: false, reason: 'download_failed', error, log })
           return
         }

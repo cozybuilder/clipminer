@@ -8,6 +8,16 @@
 
 ## [Unreleased]
 
+### Fixed — 2026-06-14  다운로드 쿠키 방식 (Chrome 자동 폴백 제거)
+
+- 증상: 패키징 exe에서 cookies.txt 미설정 시 `--cookies-from-browser chrome` 자동 사용 → `Could not copy Chrome cookie database`(DPAPI) 실패.
+- 수정([electron/main.cjs](../electron/main.cjs)): 쿠키 우선순위를 **설정 cookies.txt → data/cookies.txt → (없으면) 쿠키 없이 실행**으로 변경. Chrome 브라우저 쿠키 자동 폴백 제거.
+  - 미설정 로그: `쿠키 방식: 없음 (설정에서 cookies.txt 지정 가능)`
+  - 실패 시 "설정에서 cookies.txt를 지정해주세요" 안내
+- [Download.tsx](../src/pages/Download.tsx): 안내 문구를 "Douyin 다운로드가 실패하면 설정에서 cookies.txt를 지정하세요"로 변경
+- `docs/TEST_CHECKLIST.md` 신규 — 재빌드/쿠키 미설정·설정/다운로드 성공·실패 캡처 체크리스트
+- **주의(재빌드 미완료)**: 소스 수정·type-check·build는 통과했으나, 재패키징은 **Windows Defender 실시간 검사가 새 빌드 폴더를 잠그어**(EPERM, 비관리자 우회 불가) 미완료. → 관리자 권한으로 Defender 예외/해제 후 `npm run dist` 필요. (`app.asar`에 수정 반영 여부는 재빌드 후 문자열 검사로 확인)
+
 ### Deployment — 2026-06-13  배포 환경 안정화
 
 **yt-dlp 내장 (PATH 의존 제거)**

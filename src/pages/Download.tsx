@@ -223,9 +223,7 @@ export default function Download() {
 
             {/* 쿠키 사용 안내 (상시 표시) */}
             <p className="text-subtext/50 text-xs leading-relaxed border-t border-border pt-3">
-              💡 Chrome 쿠키 오류가 발생하면 Douyin 로그인 후 cookies.txt를{' '}
-              <span className="font-mono text-subtext/70">data/cookies.txt</span>에 저장하세요.
-              파일이 있으면 자동으로 우선 사용합니다.
+              💡 Douyin 다운로드가 실패하면 설정에서 cookies.txt를 지정하세요.
             </p>
           </div>
         </section>
@@ -241,7 +239,7 @@ export default function Download() {
               {status === 'failed' && (
                 <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs">
                   <AlertTriangle size={13} className="flex-shrink-0 mt-0.5" />
-                  <span>Chrome 쿠키 오류가 발생하면 Douyin 로그인 후 cookies.txt를 <span className="font-mono">data/cookies.txt</span>에 저장하세요.</span>
+                  <span>Douyin 다운로드가 실패하면 설정에서 cookies.txt를 지정하세요.</span>
                 </div>
               )}
 
