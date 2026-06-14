@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+release-fixed/
 data/
 
 # bundled binaries (large — placed locally before packaging, not committed)
