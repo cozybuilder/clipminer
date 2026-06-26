@@ -2,7 +2,10 @@
 
 ## ClipMiner 개발 로드맵
 
-핵심 목표: 검색어 기반 해외 플랫폼 영상 검색 → 조회수 높은 영상 표시 → 저장/다운로드 관리
+핵심 목표: **영상 URL 입력 → 내장 yt-dlp 다운로드 → 로컬 저장·관리 → 쇼츠 제작 상태 추적·관리**
+
+> 정체성 변경(2026-06-26, 코지 결정): "검색·탐색·수집 도구" → "URL 다운로드 + 쇼츠 제작 관리 데스크톱 프로그램".
+> 아래 "폐기된 방향"의 검색 자동수집 계열 기능은 더 이상 추진하지 않으며 코드에서 제거되었다.
 
 ---
 
@@ -14,138 +17,54 @@
 
 ## v0.2.0 — 영상 추가·삭제 ✅ 완료
 
-영상 수동 추가 (AddVideoModal, URL 중복 방지), 영상 삭제 (2단계 확인)
+영상 수동 추가 (URL 중복 방지), 영상 삭제 (2단계 확인)
 
 ---
 
-## v0.3.0 — 다운로드 관리 ✅ 완료 (선반영)
+## v0.3.0 — 다운로드 상태 관리 ✅ 완료
 
-다운로드 상태 5종 관리, 로컬 파일 등록/열기, 다운로드 완료 날짜 기록
-
-> 자동 다운로드·로그인 우회·DRM 우회는 영구 제외
+다운로드 상태 관리, 로컬 파일 등록/열기, 다운로드 완료 날짜 기록
 
 ---
 
-## v0.4.0 — Search Collector ✅ 완료
+## 현재(v0.1.1) — URL 다운로드 + 제작 관리 ✅ 완료
 
-**ClipMiner의 핵심 기능 구현 완료.**
+**ClipMiner의 현재 핵심.** 패키지 빌드 버전 0.1.1 (Windows nsis/portable).
 
-```
-검색어 입력 → Douyin 검색 → Xiaohongshu 검색 → 결과 통합 표시 → 선택 저장
-```
-
-- Search 화면 신설 (검색어 입력, 플랫폼 선택, 결과 리스트)
-- 검색 결과 정렬 (조회수순 기본, 좋아요순, 댓글순, 최신순)
-- 검색 결과에서 영상 선택 → Dashboard에 저장
-- 중복 URL 자동 감지
-- MockSearchService Phase 1 완료
-- Adapter 패턴 구조 설계 (SearchService 인터페이스, RealSearchService 폴백)
-- 로그인 관리 UI (Settings > 플랫폼 연결, persist 파티션 세션)
-
----
-
-## v0.5.0 — Real Search Engine ✅ 완료
-
-**Douyin 실제 검색 1차 성공 / Xiaohongshu 실험 격리**
-
-### 완료 내용
-
-**Douyin (Phase 2 완료)**
-- hidden BrowserWindow + DOM-only 추출 (`douyinExtractor.cjs`)
-- CDP 비활성화 (Chromium 네이티브 크래시 방지)
-- `persist:douyin` 파티션 세션 재사용 (로그인 우회 없음)
-- 자동 스크롤 수집: 최대 8회 × 1,200ms, MAX_RESULTS=100, 중복 제거
-- 25s 타임아웃 + 타임아웃 시 수집 결과 반환
-- 외부 앱 프로토콜 차단 (`bytedance://`, `snssdk1128://`, `aweme://`, `douyin://`)
-
-**Xiaohongshu (실험 격리)**
-- 세션 3단계 상태: `valid` / `tentative` / `invalid`
-- `xhsExperimentalSearch` 토글로 기본 비활성화
-- 근본 원인: Electron WebContents가 XHS 서버에서 비정상 클라이언트로 감지됨
-- 상세 분석: `REAL_SEARCH_RESEARCH.md`
-
-**설계 문서**
-- `docs/DOWNLOAD_PLAN.md` — v0.6 다운로드 기능 설계 완료
-- `docs/REAL_SEARCH_RESEARCH.md` — XHS 한계 및 대안 문서화
+- **URL 기반 다운로드**: URL 입력 → 내장 yt-dlp 실행 → 로컬 mp4 저장 → `videos` 등록
+  - Douyin / Xiaohongshu URL 지원, 플랫폼 자동 감지
+  - cookies.txt **경로 설정**(설정값 → `data/cookies.txt` → 없으면 쿠키 없이 실행, 브라우저 쿠키 자동 추출 안 함)
+  - yt-dlp 앱 내장(`resources/bin`), ffmpeg는 시스템 PATH(선택)
+- **영상 저장/관리**: 제목 한국어 변환(원본/번역), 태그 한/중, 메모, 즐겨찾기
+- **제작완료 상태 관리**: `is_produced`/`produced_at`/`production_note` (VideoDetail 토글)
+- **제작영상 관리**: 완성본 등록·원본 연결·플랫폼/URL/메모·재생·폴더 열기 (`produced_videos`)
+- **일괄 작업**: 선택 → 제작완료/미제작/즐겨찾기 일괄, 선택 삭제
+- **로컬 영상 재생**: `clip://` 커스텀 프로토콜 (hover 미리보기/클릭 재생)
+- **삭제 EBUSY 대응**: 재생 핸들 해제 + `fs.unlink` 재시도, 잠금 시 DB 보존
+- **배포**: Windows 설치형(nsis) / 무설치형(portable), userData 경로, DB 자동 마이그레이션
 
 ---
 
-## v0.6.0 — 다운로드 기능 1차 구현 ⬅ 다음 작업
+## 다음 후보 (미확정 — 코비 우선순위 결정 대기)
 
-**목표**: 검색/저장된 영상을 사용자가 손쉽게 다운로드할 수 있도록 지원한다.
-
-### 구현 내용 (방식 A — 외부 브라우저 열기)
-
-- 검색 결과 카드 / Video Detail에 다운로드 버튼 추가
-- URL 복사 (`navigator.clipboard`) + 외부 브라우저 열기 (`shell.openExternal`)
-- 수동 "완료 표시" → DB `download_status = 'completed'` 갱신
-- IPC 추가: `download:openExternal`, `download:markComplete`, `download:setLocalPath`
-- DB: `downloaded_at` 컬럼 추가 (nullable)
-
-> 상세 설계: `docs/DOWNLOAD_PLAN.md`
-
-### 주의
-
-- 자동 다운로드 없음
-- 로그인 우회 없음
-- DRM 우회 없음
-- 1회 액션 = 1건 다운로드
+- 다운로드 진행률 표시(IPC 이벤트), 저장 폴더 설정
+- 다운로드 상태별 필터 / 통계 Dashboard
+- 중복 영상 탐지, 인기 영상 선별
+- AI 제목/해시태그 생성, 캡컷 연동(쇼츠 제작 지원)
+- Homepage Programs 다운로드형 등록 연동 ([STATUS.md](STATUS.md) 참조)
 
 ---
 
-## v0.7.0 — yt-dlp 연동 검토
+## 폐기된 방향 (검색 자동수집 — 추진 안 함)
 
-- `yt-dlp` PATH 탐색 또는 번들링
-- 다운로드 진행률 표시 (IPC 이벤트)
-- 저장 폴더 설정 (Settings)
-- `local_file_path` DB 자동 갱신
+과거 v0.4 "Search Collector" / v0.5 "Real Search Engine"(Douyin hidden BrowserWindow 추출, XHS 실험 격리)은
+검색 자동수집 도구를 전제로 한 계획이었다. 정체성 재정의로 **폐기**되었고 관련 코드(Search 화면, `src/services/search`,
+hidden BrowserWindow, 로그인/세션 관리)는 제거되었다.
 
----
-
-## v0.8.0 — 검색 고도화
-
-- 검색 이력 저장
-- 검색어별 트렌드 추적
-- 다운로드 상태별 필터
-- 통계 Dashboard (상태별 집계, 수집 진행률)
-- Xiaohongshu 실제 검색 재검토 (Playwright persistent context 등)
-
----
-
-## v0.9.0 — 영상 품질 평가
-
-- 중복 영상 탐지
-- 조회수 대비 좋아요율 분석
-- 인기 영상 선별 기능
-
----
-
-## v1.0.0 — AI 기능 추가
-
-- AI 제품 분석
-- AI 제목 생성
-- AI 해시태그 생성
-
----
-
-## v1.1.0 — 캡컷 연동
-
-- 캡컷 연동
-- 쇼츠 제작 지원
-
----
-
-## v1.2.0 — 업로드 지원 검토
-
----
-
-## v1.0.0 — 플랫폼 완성
-
-쇼핑쇼츠 제작자를 위한 영상 리서치 + 검색 수집 + 관리 + 다운로드 추적 플랫폼 완성
+- 당시 기술 분석 기록은 `docs/REAL_SEARCH_RESEARCH.md`(XHS 한계), `docs/DOWNLOAD_PLAN.md`(구 다운로드 설계)에 historical로 남겨둔다.
 
 ---
 
 ## 장기 목표
 
-개인용 도구로 시작하지만
-향후 SaaS 또는 설치형 프로그램으로 확장 가능한 구조를 유지한다.
+개인용 데스크톱 도구로 운영하며, 향후 설치형 배포(Homepage 다운로드 연결) 중심으로 확장한다.
