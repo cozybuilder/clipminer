@@ -6,7 +6,18 @@
 
 ---
 
-## [Unreleased]
+## [0.1.1] — 2026-07-02 (현재 패키징 버전)
+
+> **현재 완료 기능(정체성 = URL 다운로드 + 쇼츠 제작 관리).** 세부 변경은 아래 날짜별 항목 참조.
+>
+> - URL 1개 입력 → **내장 yt-dlp** 다운로드(Douyin / Xiaohongshu), 로컬 mp4 저장 → `videos` 등록
+> - cookies.txt **경로 설정**(설정값 → `data/cookies.txt` → 없으면 쿠키 없이 실행; 브라우저 쿠키 자동 추출 안 함)
+> - 영상 저장·관리(제목 한국어 변환, 태그 한/중, 메모, 즐겨찾기), 로컬 재생(`clip://`)
+> - **제작완료 상태 관리** + **제작영상(완성본) 관리**, **일괄 작업**(제작완료/미제작/즐겨찾기), 삭제(EBUSY 대응)
+> - Windows 설치형(nsis) / 무설치형(portable) 패키징, userData 경로, DB 자동 마이그레이션
+> - 금지(영구): 검색 자동수집 / 로그인 우회 / DRM 우회 / 무단 대량 다운로드
+>
+> 검색 자동수집(구 v0.4 Search Collector / v0.5 Real Search Engine) 기능은 제거되었다 → 하단 "Historical / Superseded" 참조.
 
 ### Fixed — 2026-06-14  영상 삭제 시 파일 핸들 해제 (EBUSY)
 
@@ -115,7 +126,13 @@
 
 ---
 
-## [0.5.0] — 2026-06-11  Real Search Engine (Douyin 1차 성공)
+## Historical / Superseded — 검색 자동수집 계열 (제거됨)
+
+> 아래 v0.5.0 / v0.3.x(일부)은 **"검색어 기반 수집" 정체성 시절**의 기록이다.
+> 검색 자동수집(Douyin hidden BrowserWindow 추출, XHS 실험, 로그인/세션 관리)은 전면 제거되었고,
+> 다운로드는 내장 yt-dlp로 대체되었다(→ [DECISIONS.md](DECISIONS.md) 폐기된 결정). 기록으로만 보존한다.
+
+## [0.5.0] — 2026-06-11  Real Search Engine (Douyin 1차 성공) — Superseded
 
 ### Added
 

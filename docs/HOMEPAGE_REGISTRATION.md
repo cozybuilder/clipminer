@@ -42,9 +42,8 @@
    `programs.type` enum이 `web`/`mobile`뿐이므로 `type=web`로 근사 등록하되, 노출/실행은 **설치본·무설치 exe 다운로드 버튼**으로 한다.
    → 통합 원칙: [PROGRAM_INTEGRATION.md](https://github.com/cozybuilder/cozybuilder-ops/blob/main/PROGRAM_INTEGRATION.md) (본체는 독립 프로젝트 유지, Homepage는 소개/권한/진입/다운로드만).
    - 남은 작업: `type`에 데스크톱/다운로드 구분이 없으므로, Admin/스키마에 다운로드형 표현(다운로드 링크 필드 등) 보강이 필요한지 코비 확인.
-2. **homepage 측 설명 불일치(SSOT 위반)**: `homepage/lib/site.ts`와 `lib/apps.ts`의 clipminer 설명이
-   "영상에서 클립을 자동 채굴/하이라이트 추출"로 **실제 정체와 다름**. 위 표 기준(URL 다운로드 + 제작 관리)으로 homepage 코드도
-   정정 필요(별도 repo·별도 작업).
+2. **homepage 측 설명 정정 — 완료**: `homepage/lib/site.ts`·`lib/apps.ts`의 clipminer 설명("자동 클립 채굴/하이라이트")을
+   위 표 기준(URL 다운로드 + 제작 관리)으로 정정 완료(homepage repo commit `7496aa5`). Admin CMS published 행 입력은 별도 운영 작업으로 남는다.
 
 ## 실행 경로 (제안)
 

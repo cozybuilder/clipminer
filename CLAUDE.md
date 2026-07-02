@@ -38,12 +38,17 @@ Renderer(React) → stores(Zustand) → services → window.electronAPI → IPC 
 - cookies.txt는 사용자가 직접 지정한 경로만 사용한다(브라우저 쿠키 자동 추출 안 함).
 - 데스크톱 전용. 웹앱으로 재구현하지 않는다(→ [docs/STATUS.md](docs/STATUS.md)).
 
+## 작업 가드
+
+- 작업 전 현재 폴더가 지정 저장소(clipminer)인지 확인한다. 다르면 수정/명령을 멈추고 "작업 폴더가 잘못되었습니다"라고 보고한다.
+- 완료 보고는 Common Brain [PLAYBOOK.md P3.3](https://github.com/cozybuilder/cozybuilder-ops/blob/main/PLAYBOOK.md) 형식(코드블록)을 따른다.
+
 ## 문서 규칙 (Single Source of Truth)
 
-- 현재 상태 → [docs/STATUS.md](docs/STATUS.md)
-- 계획 → [docs/ROADMAP.md](docs/ROADMAP.md)
-- 결정 → [docs/DECISIONS.md](docs/DECISIONS.md)
-- 변경 이력 → [docs/CHANGELOG.md](docs/CHANGELOG.md)
+- 진입 요약 → [README.md](README.md) / 현재 상태 → [docs/STATUS.md](docs/STATUS.md) / 계획 → [docs/ROADMAP.md](docs/ROADMAP.md)
+- 결정(유효/폐기) → [docs/DECISIONS.md](docs/DECISIONS.md) / 변경 이력 → [docs/CHANGELOG.md](docs/CHANGELOG.md)
+- 정체성/목표 → [docs/기준정보.md](docs/기준정보.md) / 기능 범위 → [docs/기능정의서.md](docs/기능정의서.md) / 저장 구조 → [docs/DB설계서.md](docs/DB설계서.md)
+- 홈페이지 등록값 → [docs/HOMEPAGE_REGISTRATION.md](docs/HOMEPAGE_REGISTRATION.md)
 - 같은 사실을 여러 문서에 중복 기록하지 않는다. 링크로 참조한다.
 
 ---

@@ -47,11 +47,11 @@
 
 ## 다음 후보 (미확정 — 코비 우선순위 결정 대기)
 
-- 다운로드 진행률 표시(IPC 이벤트), 저장 폴더 설정
-- 다운로드 상태별 필터 / 통계 Dashboard
-- 중복 영상 탐지, 인기 영상 선별
-- AI 제목/해시태그 생성, 캡컷 연동(쇼츠 제작 지원)
-- Homepage Programs 다운로드형 등록 연동 ([STATUS.md](STATUS.md) 참조)
+> 아래는 전부 **후보/미확정**이다. 확정 시 STATUS/DECISIONS에 반영한 뒤 착수한다.
+
+- 제품 기능: 다운로드 진행률 표시(IPC 이벤트), 저장 폴더 설정, 다운로드 상태별 필터 / 통계 Dashboard, 중복 영상 탐지, 인기 영상 선별, AI 제목/해시태그 생성, 캡컷 연동
+- 배포/유통(최근 논의): **GitHub Release 기반 exe 배포 + 다운로드 링크**, Homepage Programs **다운로드형 등록** 연동 ([STATUS.md](STATUS.md) · [HOMEPAGE_REGISTRATION.md](HOMEPAGE_REGISTRATION.md))
+- 운영(미확정): 관리자 통계(다운로드/사용 집계), 광고 노출 — 도입 여부·방식 미정
 
 ---
 

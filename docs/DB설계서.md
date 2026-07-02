@@ -1,6 +1,6 @@
 # DB설계서
 
-## v0.1.0 ~ v0.3.x (현재 구현 기준)
+## v0.1.1 (현재 구현 기준 — `electron/database.cjs` 대조)
 
 ---
 
@@ -21,10 +21,11 @@ ClipMiner는 로컬 SQLite DB를 사용한다.
 ClipMiner는 아래 기능을 지원하기 위한 데이터 구조를 설계한다.
 
 ```
-영상 탐색 → 영상 저장 → 영상 관리 → 다운로드 상태 추적
+URL 다운로드(내장 yt-dlp) → 영상 저장 → 영상 관리 → 제작 상태/제작영상 관리
 ```
 
-자동 다운로드, AI 기능, 사용자 계정, 구독 시스템 관련 테이블은 제외한다.
+AI 기능, 사용자 계정, 구독 시스템, 자동 다운로드 작업 큐 테이블은 제외한다.
+(사용자가 요청한 URL 1건 다운로드는 별도 작업 테이블 없이 `videos` 행의 `download_status`/`local_file_path`로 관리한다.)
 
 ---
 
@@ -39,7 +40,9 @@ ClipMiner는 아래 기능을 지원하기 위한 데이터 구조를 설계한�
 | id | INTEGER PK | AUTOINCREMENT | 고유 식별자 |
 | platform | TEXT | NOT NULL | 플랫폼 (douyin / xiaohongshu) |
 | video_url | TEXT | NOT NULL | 원본 영상 URL (중복 방지) |
-| title | TEXT | | 영상 제목 |
+| title | TEXT | | 영상 제목 (레거시/호환) |
+| original_title | TEXT | '' | 원본 제목(중국어 등) |
+| translated_title | TEXT | '' | 한국어 관리용 제목(자동 변환) |
 | product_name | TEXT | | 영상에 등장하는 제품명 |
 | thumbnail_url | TEXT | | 썸네일 이미지 URL |
 | views_count | INTEGER | 0 | 조회수 |
@@ -77,7 +80,8 @@ ClipMiner는 아래 기능을 지원하기 위한 데이터 구조를 설계한�
 | 필드 | 타입 | 설명 |
 |------|------|------|
 | id | INTEGER PK | 고유 식별자 |
-| name | TEXT | 태그명 (UNIQUE) |
+| name | TEXT | 태그명 (UNIQUE) — 원본(중국어 등) |
+| translated | TEXT | 한국어 번역 태그 (기본 '') |
 | created_at | TEXT | 레코드 생성 일시 |
 | updated_at | TEXT | 레코드 수정 일시 |
 
@@ -190,7 +194,7 @@ videos 테이블의 다음 필드를 기준으로 정렬한다.
 |--------|------|------|
 | users | 사용자 계정 | 향후 |
 | subscriptions | 구독 시스템 | 향후 |
-| downloads | 자동 다운로드 작업 | 영구 제외 |
+| downloads | 자동/대량 다운로드 작업 큐 | 영구 제외 (URL 1건 다운로드는 `videos` 행으로 관리 — 별도 큐 없음) |
 | ai_analysis | AI 분석 결과 | 향후 (v0.5+) |
 | upload_jobs | 자동 업로드 작업 | 향후 (v0.7+) |
 | teams | 팀 기능 | 향후 |
